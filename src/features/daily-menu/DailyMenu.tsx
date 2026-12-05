@@ -1,0 +1,4 @@
+import {setDaily} from './daily-menu.service';
+import {money} from '../../lib/money';
+import type {AdminState} from '../admin/useAdmin';
+export default function DailyMenu({state}:{state:AdminState}){return <article><p>Selecciona los productos de la carta. Las cantidades provienen del inventario.</p><div className="table-scroll"><table className="dash-table"><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Publicar</th></tr></thead><tbody>{state.products.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.category}</td><td>{money(p.price)}</td><td>{p.stock}</td><td><input aria-label={'Publicar '+p.name} type="checkbox" checked={p.daily} disabled={state.busy||(!p.daily&&(!p.active||p.stock===0||p.price===null))} onChange={e=>{const checked=e.target.checked;void state.run(async()=>{await setDaily(p.id,checked);await state.load();});}}/></td></tr>)}</tbody></table></div></article>}

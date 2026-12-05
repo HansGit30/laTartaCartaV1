@@ -1,0 +1,3 @@
+import { db, check } from '../../lib/supabase';
+import type { Product, Layout, Order, Movement } from '../../types/domain';
+export async function loadAdmin() { const [p, l, o, m] = await Promise.all([db.from('products').select('*').order('name'), db.from('layouts').select('shelves').eq('id', 'current').single(), db.from('orders').select('*').order('created_at', { ascending: false }), db.from('inventory_movements').select('*').order('created_at', { ascending: false })]); return { products: check(p) as Product[], layout: check(l)!.shelves as Layout, orders: check(o) as Order[], movements: check(m) as Movement[] }; }

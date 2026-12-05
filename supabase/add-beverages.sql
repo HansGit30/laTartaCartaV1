@@ -1,0 +1,5 @@
+-- Optional: original mockup beverage names and sizes; prices must be confirmed in admin.
+insert into public.products(name,category,shape,price)
+select v.name,v.category,'cup-dessert',null from (values
+('Americano 8 oz','Bebidas calientes'),('Americano 12 oz','Bebidas calientes'),('Infusión 8 oz','Bebidas calientes'),('Infusión 12 oz','Bebidas calientes'),('Cappuccino 8 oz','Bebidas calientes'),('Cappuccino 12 oz','Bebidas calientes'),('Moka Cappuccino 8 oz','Bebidas calientes'),('Moka Cappuccino 12 oz','Bebidas calientes'),('Ice Tea 12 oz','Bebidas frías'),('Ice Tea 16 oz','Bebidas frías'),('Ice Americano 12 oz','Bebidas frías'),('Ice Americano 16 oz','Bebidas frías'),('Ice Latte 12 oz','Bebidas frías'),('Ice Latte 16 oz','Bebidas frías'),('Ice Moka Latte 12 oz','Bebidas frías'),('Ice Moka Latte 16 oz','Bebidas frías'),('Cold Brew de Maracuyá 12 oz','Bebidas frías'),('Cold Brew de Maracuyá 16 oz','Bebidas frías')) v(name,category)
+where not exists(select 1 from public.products p where p.name=v.name);

@@ -1,0 +1,2 @@
+import type { InventoryTab } from '../inventory.types';
+export default function InventoryTabs({tab,onChange}:{tab:InventoryTab;onChange:(t:InventoryTab)=>void}){return <nav className="inventory-tabs" aria-label="Inventario">{(['Stock','Ingresos','Salidas','Mermas','Kardex'] as InventoryTab[]).map(t=><button key={t} className={tab===t?'selected':''} aria-pressed={tab===t} onClick={()=>onChange(t)}>{t}</button>)}</nav>}
