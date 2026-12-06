@@ -1,3 +1,4 @@
+
     // Número de WhatsApp de la pastelería (reemplazar por el número real con código de país)
     const WHATSAPP_NUMBER = '51999999999';
 
@@ -228,7 +229,7 @@
       state.controlsTargetPos.set(-0.525,2.12,0.04);
       state.isTransitioning=true;
     }
-    document.getElementById('offers-trigger').addEventListener('click',()=>openLiveCatalog('Combos'));
+    document.getElementById('offers-trigger').addEventListener('click',focusOffers);
 
     const CAMERA_PRESETS = {
       overview:     { pos: [0.02, 1.26, 3.65],  target: [0.02, 1.06, 0.0] },
@@ -447,35 +448,7 @@
 
       window.addEventListener('resize', onResize);
       renderer.domElement.addEventListener('pointermove', onPointerMove);
-      // Selección explícita por pointer events: OrbitControls puede impedir
-      // que Safari/Chrome móvil generen el click sintético después de un toque.
-      const canvas = renderer.domElement;
-      canvas.style.touchAction = 'none';
-      const pointers = new Set();
-      let tap = null;
-      canvas.addEventListener('pointerdown', event => {
-        pointers.add(event.pointerId);
-        if (pointers.size !== 1 || event.button !== 0) { tap = null; return; }
-        tap = { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() };
-      }, true);
-      canvas.addEventListener('pointermove', event => {
-        if (tap && tap.id === event.pointerId && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 10) tap = null;
-      }, true);
-      canvas.addEventListener('pointerup', event => {
-        const candidate = tap;
-        pointers.delete(event.pointerId);
-        tap = null;
-        if (!candidate || candidate.id !== event.pointerId || pointers.size ||
-            Math.hypot(event.clientX - candidate.x, event.clientY - candidate.y) > 10 ||
-            performance.now() - candidate.time > 700) return;
-        // Esperar a que OrbitControls termine de procesar pointerup.
-        const point = { clientX: event.clientX, clientY: event.clientY };
-        requestAnimationFrame(() => onCanvasClick(point));
-      }, true);
-      const cancelTap = event => { pointers.delete(event.pointerId); tap = null; };
-      canvas.addEventListener('pointercancel', cancelTap, true);
-      canvas.addEventListener('lostpointercapture', cancelTap, true);
-      window.addEventListener('blur', () => { pointers.clear(); tap = null; });
+      renderer.domElement.addEventListener('click', onCanvasClick);
     }
 
     function createWoodGrainTexture(baseHex, grainHex) {
@@ -1050,7 +1023,7 @@
           return;
         }
         const product = hits[0].object.userData.product;
-        if (product && product.showcase === 'Ofertas') { openLiveCatalog('Combos'); return; }
+        if (product && product.showcase === 'Ofertas') { focusOffers(); return; }
         openProductDetail(product);
       } else if (state.selectedProduct) {
         closeProductDetail(false);
@@ -1058,7 +1031,7 @@
     }
 
 
-    function openIcecreamExperience() { if(window.dailyProducts){openLiveCatalog("Helados");return;}
+    function openIcecreamExperience() {
       if (state.selectedProduct) closeProductDetail(false);
       document.getElementById('hover-tooltip').classList.add('hidden');
       // Acercamiento suave al letrero, conservando el sistema de cámara existente.
@@ -1130,7 +1103,6 @@
       ['frappé', 'photo-1572490122747-3968b75cc699']
     ];
     function updateProductPhoto(product) {
- if(product.image_url){const img=document.getElementById("detail-photo");img.src=product.image_url;img.alt=product.name;document.getElementById("detail-photo-wrap").classList.remove("is-fallback");return;}
       const wrap = document.getElementById('detail-photo-wrap');
       const img = document.getElementById('detail-photo');
       const name = product.name.toLocaleLowerCase('es');
@@ -1138,12 +1110,12 @@
       wrap.classList.remove('is-fallback');
       img.alt = `Fotografía referencial de ${product.name}`;
       img.onerror = () => wrap.classList.add('is-fallback');
-      img.src = `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=1000&q=82`;
+      img.src=product.image_url||''; if(!product.image_url)wrap.classList.add('is-fallback');
     }
 
 
     // Menú real de la fotografía manuscrita del cliente. Imágenes provisionales.
-    const DRINKS_CATALOG = [
+    let DRINKS_CATALOG = [
       {id:'americano',name:'Americano',category:'Calientes',sizes:[['8 oz',6],['12 oz',8]],photo:'photo-1509042239860-f550ce710b93'},
       {id:'infusion',name:'Infusión',category:'Calientes',sizes:[['8 oz',5],['12 oz',7]],photo:'photo-1544787219-7f47ccb76574'},
       {id:'cappuccino',name:'Cappuccino',category:'Calientes',sizes:[['8 oz',8],['12 oz',10]],photo:'photo-1570968915860-54d5c301fa9f'},
@@ -1164,8 +1136,8 @@
       document.getElementById('drinks-modal').classList.remove('active');
       document.body.style.overflow='';
     }
-    function drinkPhoto(d, width=450){return 'https://images.unsplash.com/'+d.photo+'?auto=format&fit=crop&w='+width+'&q=75'}
-    function renderDrinksMenu(){ if(window.dailyProducts){openLiveCatalog("Bebidas");return;}
+    function drinkPhoto(d, width=450){return d.image_url||''}
+    function renderDrinksMenu(){
       const root=document.getElementById('drinks-content');root.innerHTML='';
       document.getElementById('drinks-title').textContent='Nuestra carta de bebidas';
       document.querySelector('.drinks-subtitle').textContent='Toca una bebida para ver sus detalles';
@@ -1207,7 +1179,7 @@
       const refresh=()=>{number.textContent=qty;total.textContent='S/ '+(d.sizes[selected][1]*qty).toFixed(2);add.textContent='＋ Agregar al pedido · S/ '+(d.sizes[selected][1]*qty).toFixed(2);[...sizes.children].forEach((b,i)=>b.classList.toggle('active',i===selected))};
       d.sizes.forEach(([size,price],i)=>{const b=document.createElement('button');b.type='button';b.className='drink-detail-size';b.textContent=size+' · S/ '+price.toFixed(2);b.onclick=()=>{selected=i;refresh()};sizes.appendChild(b)});
       minus.onclick=()=>{qty=Math.max(1,qty-1);refresh()};plus.onclick=()=>{qty++;refresh()};
-      add.onclick=()=>{const [size,price]=d.sizes[selected],id='bebida-'+d.id+'-'+size.replace(/\s/g,'');const existing=state.cart.find(item=>item.id===id);if(existing)existing.qty+=qty;else state.cart.push({id,name:d.name+' ('+size+')',price,qty});updateCartUI();showToast(qty+' × '+d.name+' '+size+' agregado al pedido')};
+      add.onclick=()=>{const [size,price]=d.sizes[selected],id=d.id;const existing=state.cart.find(item=>item.id===id);if(existing)existing.qty+=qty;else state.cart.push({id,name:d.name+' ('+size+')',price,qty});updateCartUI();showToast(qty+' × '+d.name+' '+size+' agregado al pedido')};
       root.appendChild(detail);refresh();root.closest('.drinks-sheet').scrollTop=0;
     }
 
@@ -1413,7 +1385,7 @@
         card.className = 'bg-white border border-stone-200/80 rounded-2xl p-3.5 shadow-2xs flex items-center justify-between gap-3';
         card.innerHTML = `
           <div class="min-w-0 flex-1">
-            <h4 class="font-semibold text-sm text-stone-900 truncate">${String(item.name).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</h4>
+            <h4 class="font-semibold text-sm text-stone-900 truncate">${String(item.name).replace(/&/g,"&amp;").replace(/</g,"&lt;")}</h4>
             <p class="text-xs text-stone-500">${item.pricePending ? 'Precio por confirmar' : 'S/ '+item.price.toFixed(2)+' c/u'}</p>
           </div>
           <div class="flex items-center gap-2">
@@ -1455,7 +1427,7 @@
       message += `\n*Subtotal / Total: S/ ${totalAmount.toFixed(2)}*`;
 
       if (hasPendingPrices) message += "\n*Precio de helados por confirmar*";
-      waLink.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+      waLink.href='#';
     }
 
     function setupUI() {
@@ -1492,7 +1464,7 @@
         if(key==='desserts' && !dessertNav.hidden){dessertNav.hidden=true;btn.setAttribute('aria-expanded','false');return;}
         selectMain(key);
         if(key==='overview'){subButtons.forEach(b=>b.classList.remove('active'));applyCameraPreset('overview');}
-        if(key==='drinks'){openLiveCatalog('Bebidas');}
+        if(key==='drinks'){renderDrinksMenu();openDrinksMenu();}
       }));
       subButtons.forEach(btn=>btn.addEventListener('click',()=>{
         closeProductDetail(false);
@@ -1520,9 +1492,8 @@
 
       document.getElementById('add-to-cart-btn').addEventListener('click', () => {
         if (!state.selectedProduct) return;
+        if(!(window.dailyProducts||[]).some(p=>p.id===state.selectedProduct.id)){showToast('Producto no disponible');return;}
         const existing = state.cart.find((c) => c.id === state.selectedProduct.id);
-        const live=window.dailyProducts?.find(p=>p.id===state.selectedProduct.id);
-        if(!live || (existing?.qty||0)+state.currentQty>live.stock){showToast('Stock insuficiente');return;}
         if (existing) {
           existing.qty += state.currentQty;
         } else {
@@ -1556,77 +1527,20 @@
       backdrop.addEventListener('click', closeCart);
     }
 
-    async function loadLiveProducts(db) {
+    window.addEventListener('DOMContentLoaded', async () => {
+ try {
+ for(let i=0;i<40&&!window.tartaDB;i++)await new Promise(r=>setTimeout(r,50)); const db=window.tartaDB; if(!db)throw Error("Configura Supabase");
  const [a,b]=await Promise.all([db.from("products").select("*").eq("active",true).eq("daily",true),db.from("layouts").select("shelves").eq("id","current").single()]);if(a.error||b.error)throw Error(a.error?.message||b.error?.message);
  const available=a.data.filter(p=>p.price!==null&&p.stock>0); const map=new Map(available.map(p=>[p.id,p]));
  DISPLAY_PRODUCTS=Object.entries(b.data.shelves).flatMap(([v,rows])=>rows.flatMap((row,i)=>row.flatMap((id,j)=>{const p=map.get(id);if(!p)return [];return [{...p,price:Number(p.price),ingredients:[],accentColor:p.accent_color,showcase:v==="normal"?"Vitrina Normal":"Vitrina Refrigerada",level:"Piso "+(i+1),position:[(v==="normal"?-.525:.56)+((j+.5)/row.length-.5)*.98,(v==="normal"?[1.38,1.07,.77]:[1.48,1.15,.82,.50])[i],.05],displayScale:Math.min(.95,3/row.length)}]})));
-
+ window.dailyProducts=available;
  // If no shelf has been configured, arrange available desserts automatically.
  if(!DISPLAY_PRODUCTS.length && Object.values(b.data.shelves).every(rows=>rows.every(row=>row.every(id=>!id)))){
  const desserts=available.filter(p=>!p.category.toLowerCase().startsWith('bebidas')&&!p.category.toLowerCase().startsWith('helados'));
  DISPLAY_PRODUCTS=desserts.slice(0,21).map((p,k)=>{const normal=k<9;const i=normal?Math.floor(k/3):Math.floor((k-9)/3);const j=normal?k%3:(k-9)%3;return {...p,price:Number(p.price),ingredients:[],accentColor:p.accent_color,showcase:normal?'Vitrina Normal':'Vitrina Refrigerada',level:'Piso '+(i+1),position:[(normal?-.525:.56)+(j-1)*.30,(normal?[1.38,1.07,.77]:[1.48,1.15,.82,.50])[i],.05],displayScale:.85}});
  }
- window.dailyProducts=available;
-    }
-
-    function refreshProductMeshes() {
-      const geometries=new Set(), materials=new Set(), textures=new Set();
-      for(let i=hitboxes.length-1;i>=0;i--){
-        const hb=hitboxes[i], group=hb.userData.parentGroup;
-        if(!group || !group.userData.product || group.userData.isBeverageMenu) continue;
-        scene.remove(group); hitboxes.splice(i,1);
-        group.traverse(obj=>{
-          if(obj.geometry) geometries.add(obj.geometry);
-          if(obj.material) for(const mat of [].concat(obj.material)){
-            materials.add(mat); if(mat.map) textures.add(mat.map); if(mat.emissiveMap) textures.add(mat.emissiveMap);
-          }
-        });
-      }
-      textures.forEach(x=>x.dispose()); materials.forEach(x=>x.dispose()); geometries.forEach(x=>x.dispose());
-      state.hoveredGroup=null;
-      buildAllProducts();
-    }
-
-    function startCartaRealtime(db){
-      let timer, running=false, pending=false;
-      async function refresh(){
-        if(running){pending=true;return;}
-        running=true;
-        try{
-          const before=JSON.stringify(DISPLAY_PRODUCTS), catalogBefore=JSON.stringify(window.dailyProducts);
-          await loadLiveProducts(db);
-          if(before!==JSON.stringify(DISPLAY_PRODUCTS)){
-            if(state.selectedProduct && !state.selectedProduct.showcase?.includes('Bebida')) closeProductDetail(false);
-            refreshProductMeshes();
-          }
-          if(catalogBefore!==JSON.stringify(window.dailyProducts)){
-            const map=new Map(window.dailyProducts.map(p=>[p.id,p]));
-            const oldCart=JSON.stringify(state.cart);
-            state.cart=state.cart.flatMap(item=>{const p=map.get(item.id);return p?[{...item,name:p.name,price:Number(p.price),qty:Math.min(item.qty,p.stock)}]:[];});
-            if(oldCart!==JSON.stringify(state.cart)){updateCartUI();showToast('Tu pedido se actualizó por cambios de precio o disponibilidad');}
-            const dialog=document.getElementById('live-catalog');
-            if(dialog?.open) openLiveCatalog(dialog.dataset.category);
-          }
-        }catch(e){console.warn('No se pudo sincronizar la carta',e);}
-        finally{running=false;if(pending){pending=false;schedule();}}
-      }
-      function schedule(){clearTimeout(timer);timer=setTimeout(refresh,350);}
-      db.channel('la-tarta-carta-realtime')
-        .on('postgres_changes',{event:'*',schema:'public',table:'products'},schedule)
-        .on('postgres_changes',{event:'*',schema:'public',table:'layouts'},schedule)
-        .subscribe(status=>{if(status==='SUBSCRIBED')schedule();});
-      window.addEventListener('online',schedule);
-      document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
-      setInterval(()=>{if(!document.hidden)schedule();},30000);
-    }
-
-    window.addEventListener('DOMContentLoaded', async () => {
- let db;
- try {
- for(let i=0;i<40&&!window.tartaDB;i++)await new Promise(r=>setTimeout(r,50));
- db=window.tartaDB; if(!db)throw Error("Configura Supabase");
- await loadLiveProducts(db);
  }catch(e){DISPLAY_PRODUCTS=[];window.dailyProducts=[];alert("No se pudo cargar la carta: "+e.message);}
+
 
       document.querySelectorAll('[data-icecream-flavor]').forEach(btn => btn.addEventListener('click', () => selectIcecreamFlavor(btn.dataset.icecreamFlavor)));
       document.getElementById('close-icecream').addEventListener('click', closeIcecreamExperience);
@@ -1641,41 +1555,20 @@
       document.getElementById('icecream-plus').addEventListener('click', () => {icecreamQty++;document.getElementById('icecream-qty').textContent=icecreamQty;});
       document.getElementById('icecream-add-cart').addEventListener('click', () => {
         const flavor = selectedIcecreamFlavor === 'arandano' ? 'Arándano' : 'Lúcuma';
-        const id = 'helado-' + selectedIcecreamFlavor;
+        const p=(window.dailyProducts||[]).find(p=>p.category.toLowerCase().startsWith('helad')&&p.name.toLowerCase().includes(flavor.toLowerCase()));if(!p){showToast('Helado no disponible');return;}const id=p.id;
         const existing = state.cart.find(item => item.id === id);
         if (existing) existing.qty += icecreamQty;
-        else state.cart.push({id, name:'Helado de '+flavor+' (presentación única)', price:0, pricePending:true, qty:icecreamQty});
+        else state.cart.push({id, name:'Helado de '+flavor+' (presentación única)', price:Number(p.price), qty:icecreamQty});
         updateCartUI();
         showToast(icecreamQty+'x Helado de '+flavor+' agregado al carrito');
         closeIcecreamExperience();
       });
+      DRINKS_CATALOG=(window.dailyProducts||[]).filter(p=>p.category.toLowerCase().startsWith('bebida')).map(p=>({...p,category:p.category.toLowerCase().includes('caliente')?'Calientes':'Frías',sizes:[['Presentación',Number(p.price)]]}));
       selectIcecreamFlavor('arandano');
       initScene();
       setupUI();
       updateCartUI();
       animate();
-      if(db) startCartaRealtime(db);
-      const link=document.getElementById('whatsapp-order-link');link.textContent='Confirmar pedido';link.addEventListener('click',async e=>{e.preventDefault();if(!state.cart.length)return;link.style.pointerEvents='none';try{const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cart:state.cart.map(({id,qty})=>({id,qty}))})});const data=await r.json();if(!r.ok)throw Error(data.error||'Error');const total=document.getElementById('cart-total').textContent;state.cart=[];updateCartUI();document.getElementById('close-cart-btn').click();showOrderSuccess(total)}catch(e){showToast('No se pudo registrar el pedido: '+e.message)}finally{link.style.pointerEvents=''}});
-      
+      const link=document.getElementById('whatsapp-order-link');link.textContent='Confirmar pedido';link.removeAttribute('target');let busy=false;link.addEventListener('click',async e=>{e.preventDefault();if(busy||!state.cart.length)return;busy=true;try{const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cart:state.cart.map(({id,qty})=>({id,qty}))})});const data=await r.json();if(!r.ok)throw Error(data.error||'Error');state.cart=[];updateCartUI();alert('Pedido registrado: '+data.id)}catch(e){alert(e.message)}finally{busy=false}});
     });
   
-function openLiveCatalog(category){
- const old=document.getElementById('live-catalog');if(old)old.remove();
- const dialog=document.createElement('dialog');dialog.id='live-catalog';dialog.dataset.category=category;dialog.style.cssText='max-width:92vw;width:480px;max-height:80dvh;overflow:auto;padding:22px;border-radius:16px;background:#fffaf2;color:#39271d';
- const close=document.createElement('button');close.textContent='Cerrar ×';close.style.cssText='float:right;padding:8px';close.onclick=()=>dialog.close();dialog.append(close);dialog.onclose=()=>dialog.remove();
- const title=document.createElement('h2');title.textContent=category==='Todos'?'Carta del día':category;title.style.cssText='font-size:22px;font-weight:bold;margin-bottom:20px';dialog.append(title);
- const products=(window.dailyProducts||[]).filter(p=>category==='Todos'||p.category.toLowerCase().startsWith(category.toLowerCase()));
- if(!products.length){const empty=document.createElement('p');empty.textContent='No hay productos disponibles en esta sección.';dialog.append(empty)}
- for(const p of products){const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #ddd';if(p.image_url){const im=document.createElement('img');im.src=p.image_url;im.alt=p.name;im.style.cssText='width:72px;height:72px;object-fit:cover;border-radius:8px';row.append(im)}const label=document.createElement('span');label.style.flex='1';label.textContent=p.name+' · S/ '+Number(p.price).toFixed(2);row.append(label);const add=document.createElement('button');add.textContent='Agregar';add.style.cssText='background:#79563e;color:white;padding:9px;border-radius:8px';add.onclick=()=>{const x=state.cart.find(x=>x.id===p.id);if((x?.qty||0)>=p.stock){showToast('Stock máximo alcanzado');return}if(x)x.qty++;else state.cart.push({id:p.id,name:p.name,price:Number(p.price),qty:1});updateCartUI();showToast('Agregado al pedido')};row.append(add);dialog.append(row)}document.body.append(dialog);dialog.showModal();
-}
-
-function showOrderSuccess(total) {
-  const dialog = document.createElement('dialog');
-  dialog.setAttribute('aria-label','Pedido recibido');
-  dialog.style.cssText='position:fixed;inset:0;margin:auto;width:min(90vw,360px);max-height:90dvh;overflow:auto;border:0;border-radius:22px;padding:28px;background:#faf6ef;color:#493426;text-align:center;box-shadow:0 20px 70px #0005;';
-  dialog.innerHTML='<div style="font-size:38px;color:#39754c">✓</div><h2 style="font-size:24px;font-weight:700;margin:10px 0">¡Pedido recibido!</h2><p>Gracias por elegir La Tarta. Hemos recibido tu pedido correctamente.</p><p style="margin-top:20px;color:#786654">Total del pedido</p><strong style="font-size:25px" data-total></strong><button style="display:block;width:100%;margin-top:22px;padding:13px;background:#74533e;color:white;border-radius:12px">Seguir explorando</button>';
-  dialog.querySelector('[data-total]').textContent=total;
-  dialog.querySelector('button').onclick=()=>dialog.close();
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  document.body.append(dialog); dialog.showModal();
-}
