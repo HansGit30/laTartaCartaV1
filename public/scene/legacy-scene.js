@@ -441,7 +441,30 @@
 
       window.addEventListener('resize', onResize);
       renderer.domElement.addEventListener('pointermove', onPointerMove);
-      renderer.domElement.addEventListener('click', onCanvasClick);
+      // Select on a genuine tap, independently of OrbitControls' click synthesis.
+      const canvas = renderer.domElement;
+      canvas.style.touchAction = 'none';
+      const pointers = new Set();
+      let tap = null;
+      canvas.addEventListener('pointerdown', e => {
+        pointers.add(e.pointerId);
+        if (pointers.size !== 1 || e.button !== 0) { tap = null; return; }
+        tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }, true);
+      window.addEventListener('pointermove', e => {
+        if (tap && tap.id === e.pointerId && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10) tap=null;
+      }, true);
+      window.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); tap=null; }, true);
+      window.addEventListener('pointerup', e => {
+        const valid = tap && tap.id === e.pointerId && pointers.size === 1 && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=10;
+        pointers.delete(e.pointerId); tap=null;
+        if (!valid) return;
+        const rect=canvas.getBoundingClientRect();
+        if(e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) return;
+        const point={clientX:e.clientX,clientY:e.clientY};
+        requestAnimationFrame(()=>onCanvasClick(point));
+      }, true);
+      window.addEventListener('blur',()=>{pointers.clear();tap=null;});
     }
 
     function createWoodGrainTexture(baseHex, grainHex) {
