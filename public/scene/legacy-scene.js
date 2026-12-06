@@ -447,7 +447,35 @@
 
       window.addEventListener('resize', onResize);
       renderer.domElement.addEventListener('pointermove', onPointerMove);
-      renderer.domElement.addEventListener('click', onCanvasClick);
+      // Selección explícita por pointer events: OrbitControls puede impedir
+      // que Safari/Chrome móvil generen el click sintético después de un toque.
+      const canvas = renderer.domElement;
+      canvas.style.touchAction = 'none';
+      const pointers = new Set();
+      let tap = null;
+      canvas.addEventListener('pointerdown', event => {
+        pointers.add(event.pointerId);
+        if (pointers.size !== 1 || event.button !== 0) { tap = null; return; }
+        tap = { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() };
+      }, true);
+      canvas.addEventListener('pointermove', event => {
+        if (tap && tap.id === event.pointerId && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 10) tap = null;
+      }, true);
+      canvas.addEventListener('pointerup', event => {
+        const candidate = tap;
+        pointers.delete(event.pointerId);
+        tap = null;
+        if (!candidate || candidate.id !== event.pointerId || pointers.size ||
+            Math.hypot(event.clientX - candidate.x, event.clientY - candidate.y) > 10 ||
+            performance.now() - candidate.time > 700) return;
+        // Esperar a que OrbitControls termine de procesar pointerup.
+        const point = { clientX: event.clientX, clientY: event.clientY };
+        requestAnimationFrame(() => onCanvasClick(point));
+      }, true);
+      const cancelTap = event => { pointers.delete(event.pointerId); tap = null; };
+      canvas.addEventListener('pointercancel', cancelTap, true);
+      canvas.addEventListener('lostpointercapture', cancelTap, true);
+      window.addEventListener('blur', () => { pointers.clear(); tap = null; });
     }
 
     function createWoodGrainTexture(baseHex, grainHex) {
