@@ -1,0 +1,157 @@
+
+/* ========================================
+   RUTA DE NAVEGACIÓN
+======================================== */
+
+.topbar .topbar-breadcrumb {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    color: #303438;
+    white-space: nowrap;
+}
+
+/* ========================================
+   BUSCADOR DE MÓDULOS
+======================================== */
+
+.topbar .module-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 260px;
+    min-width: 0;
+    height: 36px;
+    padding: 0 14px;
+    background: #f8f9fa;
+    border: 1px solid #b8c1ca;
+    border-radius: 50px;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+}
+
+.module-search svg {
+    width: 16px;
+    height: 16px;
+    color: #747b82;
+    flex-shrink: 0;
+}
+
+.topbar .module-search input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    border: none;
+    outline: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 400;
+    color: #303438;
+}
+
+.module-search input::placeholder {
+    color: #85898e;
+    opacity: 1;
+}
+
+.topbar .module-search:focus-within {
+    border-color: #79563e;
+}
+
+/* ========================================
+   RESPONSIVE MÓVIL
+======================================== */
+
+@media (max-width: 768px) {
+
+    .shell .workspace .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px;
+    }
+
+    /* Botón del menú */
+
+    .topbar .plain {
+        flex-shrink: 0;
+        width: 34px;
+        height: 36px;
+        padding: 0;
+        margin: 0;
+    }
+
+    /* Ruta visible en móviles */
+
+    .shell .workspace .topbar .topbar-breadcrumb {
+        display: block;
+        visibility: visible;
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        font-weight: 400;
+        color: #303438;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Contenedor del buscador */
+
+    .topbar .topactions {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: flex-end;
+        min-width: 0;
+        margin-left: auto;
+    }
+
+    /* Buscador compacto */
+
+    .topbar .module-search {
+        width: 130px;
+        height: 34px;
+        padding: 0 10px;
+        gap: 6px;
+    }
+
+    .topbar .module-search input {
+        font-size: 16px;
+    }
+
+    .topbar .module-search input::placeholder {
+        font-size: 11px;
+    }
+
+    .module-search svg {
+        width: 14px;
+        height: 14px;
+    }
+}
+
+/* ========================================
+   CELULARES PEQUEÑOS
+======================================== */
+
+@media (max-width: 360px) {
+
+    .shell .workspace .topbar {
+        gap: 6px;
+        padding: 8px;
+    }
+
+    .shell .workspace .topbar .topbar-breadcrumb {
+        font-size: 11px;
+    }
+
+    .topbar .module-search {
+        width: 110px;
+        padding: 0 8px;
+    }
+}
