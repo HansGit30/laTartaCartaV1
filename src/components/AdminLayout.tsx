@@ -206,14 +206,16 @@ export default function AdminLayout({
 
                 <main>
 
-                    <header>
-                        <div>
-                            <h2>{moduleName(tab)}</h2>
-                            <p>
-                                Gestión de tu cafetería y pastelería
-                            </p>
-                        </div>
-                    </header>
+                    {tab !== 'Carta del día' && tab !== 'Vitrinas' &&  tab !== 'Inventario' &&  (
+                        <header>
+                            <div>
+                                <h2>{moduleName(tab)}</h2>
+                                <p>
+                                    Gestión de tu cafetería y pastelería
+                                </p>
+                            </div>
+                        </header>
+                    )}
 
                     {msg && (
                         <p className="notice">{msg}</p>

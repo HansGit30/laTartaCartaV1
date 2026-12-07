@@ -1,37 +1,22 @@
-
 import { useState } from 'react';
 import { publishLayout } from './showcases.service';
 import type { AdminState } from '../admin/useAdmin';
 import './showcases.css';
 
-export default function Showcases({
-    state
-}: {
-    state: AdminState;
-}) {
-    const {
-        products,
-        layout,
-        L,
-        Q,
-        busy,
-        run
-    } = state;
+type FloorDraft = (string | null)[];
 
-    const [selectedVitrine, setSelectedVitrine] =
-        useState('normal');
-
-    const [selectedFloor, setSelectedFloor] =
-        useState(0);
+export default function Showcases({ state }: { state: AdminState }) {
+    const { products, layout, L, Q, busy, run } = state;
+    const [selectedVitrine, setSelectedVitrine] = useState('normal');
+    const [selectedFloor, setSelectedFloor] = useState(0);
+    const [draftRow, setDraftRow] = useState<FloorDraft>([]);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     if (!layout) return null;
 
     type VitrineKey = keyof typeof layout;
-
     const vitrine = selectedVitrine as VitrineKey;
     const rows = layout[vitrine] || [];
-    const currentRow = rows[selectedFloor] || [];
-
     const availableProducts = products.filter(p =>
         p.active &&
         p.daily &&
@@ -39,381 +24,233 @@ export default function Showcases({
         ['Tortas y postres', 'Repostería'].includes(p.category)
     );
 
-    function selectFloor(v: string, floor: number) {
+    function openFloor(v: string, floor: number) {
+        const key = v as VitrineKey;
+        const row = layout?.[key]?.[floor];
+        if (!row) return;
         setSelectedVitrine(v);
         setSelectedFloor(floor);
+        setDraftRow([...row]);
+        setIsModalOpen(true);
     }
 
     function changeDivisions(n: number) {
-        if (!layout) return;
-
-        if (
-            n < currentRow.length &&
-            currentRow.slice(n).some(Boolean) &&
-            !confirm('¿Quitar posiciones ocupadas?')
-        ) {
-            return;
+        if (n < draftRow.length && draftRow.slice(n).some(Boolean)) {
+            const confirmed = window.confirm('¿Quitar las posiciones ocupadas que exceden la nueva cantidad de divisiones?');
+            if (!confirmed) return;
         }
-
-        L({
-            ...layout,
-            [vitrine]: rows.map((row, i) =>
-                i === selectedFloor
-                    ? Array.from(
-                        { length: n },
-                        (_, k) => row[k] || null
-                    )
-                    : row
-            )
-        });
+        setDraftRow(current => Array.from({ length: n }, (_, index) => current[index] || null));
     }
 
     function changeProduct(position: number, id: string) {
-        if (!layout) return;
+        setDraftRow(current => current.map((value, index) =>
+            index === position ? id || null : value
+        ));
+    }
 
+    function saveFloor() {
+        if (!layout) return;
         L({
             ...layout,
-            [vitrine]: rows.map((row, i) =>
-                i === selectedFloor
-                    ? row.map((value, j) =>
-                        j === position ? id || null : value
-                    )
-                    : row
+            [vitrine]: rows.map((row, index) =>
+                index === selectedFloor ? [...draftRow] : row
             )
         });
+        setIsModalOpen(false);
+        Q(`Cambios guardados en ${selectedVitrine === 'normal' ? 'vitrina normal' : 'vitrina refrigerada'}, piso ${selectedFloor + 1}.`);
     }
+
+    const selectedFloorName = selectedFloor === 0
+        ? 'Nivel superior'
+        : selectedFloor === rows.length - 1
+            ? 'Nivel inferior'
+            : 'Nivel intermedio';
 
     return (
         <div className="sc-editor">
-
             <div className="sc-heading">
                 <div>
                     <h2>Distribución de vitrinas</h2>
-                    <p>
-                        Selecciona un piso y organiza los postres.
-                    </p>
+                    <p>Selecciona un piso para organizar los postres.</p>
                 </div>
-
                 <button
+                    type="button"
+                    className="sc-publish"
                     disabled={busy}
-                    onClick={() =>
-                        run(async () => {
-                            await publishLayout(layout);
-                            Q('Distribución publicada. Recarga la carta.');
-                        })
-                    }
+                    onClick={() => run(async () => {
+                        await publishLayout(layout);
+                        Q('Distribución publicada. La carta 3D ya puede mostrar los cambios.');
+                    })}
                 >
-                    {busy
-                        ? 'Publicando...'
-                        : 'Publicar distribución'}
+                    {busy ? 'Publicando...' : 'Publicar distribución'}
                 </button>
             </div>
 
-            <div className="sc-workspace">
+            <article className="sc-panel sc-preview-panel">
+                <div className="sc-panel-heading">
+                    <h3>Vista previa</h3>
+                    <span className="sc-live">Vista en tiempo real</span>
+                </div>
+                <p className="sc-description">Toca cualquier piso de las vitrinas para configurar sus divisiones y productos.</p>
 
-                {/* VISTA PREVIA */}
-                <article className="sc-panel">
-
-                    <div className="sc-panel-heading">
-                        <h3>Vista previa</h3>
-                        <span className="sc-live">
-                            Vista en tiempo real
-                        </span>
-                    </div>
-
-                    <p className="sc-description">
-                        Haz clic sobre un piso para modificarlo.
-                    </p>
-
-                    <div className="sc-preview">
-
-                        {Object.keys(layout)
-                            .sort((a, b) => a === 'normal' ? -1 : b === 'normal' ? 1 : 0)
-                            .map(v => {
-                                const floors =
-                                    layout[v as VitrineKey] || [];
-
-                                if (!floors.length) return null;
-
-                                return (
-                                    <div
-                                        key={v}
-                                        className={`sc-vitrine ${v === 'normal'
-                                                ? 'sc-normal'
-                                                : 'sc-refrigerada'
-                                            }`}
-                                    >
-                                        <h4>
-                                            {v === 'normal'
-                                                ? 'Vitrina normal'
-                                                : 'Vitrina refrigerada'}
-                                        </h4>
-
-                                        <div className="sc-glass">
-
-                                            {floors.map((row, i) => (
-                                                <button
-                                                    type="button"
-                                                    key={i}
-                                                    onClick={() =>
-                                                        selectFloor(v, i)
-                                                    }
-                                                    className={
-                                                        `sc-floor ${selectedVitrine === v &&
-                                                            selectedFloor === i
-                                                            ? 'sc-selected'
-                                                            : ''
-                                                        }`
-                                                    }
-                                                >
-                                                    <span className="sc-floor-label">
-                                                        Piso {i + 1}
-                                                    </span>
-
-                                                    <div
-                                                        className="sc-floor-slots"
-                                                        style={{
-                                                            gridTemplateColumns:
-                                                                `repeat(${row.length}, minmax(0, 1fr))`
-                                                        }}
-                                                    >
-                                                        {row.map((id, j) => {
-                                                            const product =
-                                                                products.find(
-                                                                    p => p.id === id
-                                                                );
-
-                                                            return (
-                                                                <div
-                                                                    key={j}
-                                                                    className="sc-preview-slot"
-                                                                >
-                                                                    {product ? (
-                                                                        <>
-                                                                            <div className="sc-cake">
-                                                                                <div />
-                                                                                <div />
-                                                                                <div />
-                                                                            </div>
-
-                                                                            <span
-                                                                                title={product.name}
-                                                                            >
-                                                                                {product.name}
-                                                                            </span>
-                                                                        </>
-                                                                    ) : (
-                                                                        <div className="sc-empty">
-                                                                            +
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </button>
-                                            ))}
-                                        </div>
-
-                                        <div className="sc-base">
-                                            {v === 'normal' && (
-                                                <div className="sc-brand">
-                                                    LA TARTA
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                    </div>
-
-                    <div className="sc-legend">
-                        <span />
-                        Piso seleccionado
-                    </div>
-
-                </article>
-
-                {/* EDITOR */}
-                <article className="sc-panel">
-
-                    <h3>Editor de distribución</h3>
-
-                    <label className="sc-label">
-                        Seleccionar vitrina
-                    </label>
-
-                    <div className="sc-tabs">
-                        {Object.keys(layout).map(v => (
-                            <button
-                                key={v}
-                                type="button"
-                                className={
-                                    selectedVitrine === v
-                                        ? 'sc-active'
-                                        : ''
-                                }
-                                onClick={() => selectFloor(v, 0)}
-                            >
-                                {v === 'normal'
-                                    ? 'Normal'
-                                    : 'Refrigerada'}
-                            </button>
-                        ))}
-                    </div>
-
-                    <label className="sc-label">
-                        Seleccionar piso
-                    </label>
-
-                    <div className="sc-floor-tabs">
-                        {rows.map((row, i) => (
-                            <button
-                                key={i}
-                                type="button"
-                                className={
-                                    selectedFloor === i
-                                        ? 'sc-active'
-                                        : ''
-                                }
-                                onClick={() => setSelectedFloor(i)}
-                            >
-                                <strong>Piso {i + 1}</strong>
-                                <small>
-                                    {row.length} espacios
-                                </small>
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="sc-editing">
-                        <small>EDITANDO ACTUALMENTE</small>
-
-                        <h3>Piso {selectedFloor + 1}</h3>
-
-                        <p>
-                            Vitrina {
-                                selectedVitrine === 'normal'
-                                    ? 'normal'
-                                    : 'refrigerada'
-                            }
-                            {' · '}
-                            {
-                                selectedFloor === 0
-                                    ? 'Nivel superior'
-                                    : selectedFloor === rows.length - 1
-                                        ? 'Nivel inferior'
-                                        : 'Nivel intermedio'
-                            }
-                        </p>
-                    </div>
-
-                    <label className="sc-label">
-                        Cantidad de divisiones
-                    </label>
-
-                    <div className="sc-divisions">
-                        {[1, 2, 3, 4, 5, 6].map(n => (
-                            <button
-                                key={n}
-                                type="button"
-                                className={
-                                    currentRow.length === n
-                                        ? 'sc-active'
-                                        : ''
-                                }
-                                onClick={() => changeDivisions(n)}
-                            >
-                                {n}
-                            </button>
-                        ))}
-                    </div>
-
-                    <label className="sc-label">
-                        Distribución de postres
-                    </label>
-
-                    <div className="sc-product-grid">
-
-                        {currentRow.map((id, j) => {
-                            const product = products.find(
-                                p => p.id === id
-                            );
+                <div className="sc-preview">
+                    {Object.keys(layout)
+                        .sort((a, b) => a === 'normal' ? -1 : b === 'normal' ? 1 : 0)
+                        .map(v => {
+                            const floors = layout[v as VitrineKey] || [];
+                            if (!floors.length) return null;
 
                             return (
                                 <div
-                                    className="sc-product-card"
-                                    key={j}
+                                    key={v}
+                                    className={`sc-vitrine ${v === 'normal' ? 'sc-normal' : 'sc-refrigerada'}`}
                                 >
-                                    <span>
-                                        Posición {j + 1}
-                                    </span>
-
-                                    <div className="sc-product-preview">
-                                        {product ? (
-                                            <>
-                                                <div className="sc-cake sc-cake-large">
-                                                    <div />
-                                                    <div />
-                                                    <div />
-                                                </div>
-
-                                                <strong>
-                                                    {product.name}
-                                                </strong>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <strong>+</strong>
-                                                <small>
-                                                    Espacio vacío
-                                                </small>
-                                            </>
-                                        )}
-                                    </div>
-
-                                    <select
-                                        value={id || ''}
-                                        onChange={e =>
-                                            changeProduct(
-                                                j,
-                                                e.target.value
-                                            )
-                                        }
-                                    >
-                                        <option value="">
-                                            Vacío
-                                        </option>
-
-                                        {products
-                                            .filter(p =>
-                                                availableProducts.some(
-                                                    a => a.id === p.id
-                                                ) || p.id === id
-                                            )
-                                            .map(p => (
-                                                <option
-                                                    key={p.id}
-                                                    value={p.id}
+                                    <h4>{v === 'normal' ? 'Vitrina normal' : 'Vitrina refrigerada'}</h4>
+                                    <div className="sc-glass">
+                                        {floors.map((row, index) => (
+                                            <button
+                                                type="button"
+                                                key={index}
+                                                aria-label={`Editar ${v === 'normal' ? 'vitrina normal' : 'vitrina refrigerada'}, piso ${index + 1}`}
+                                                onClick={() => openFloor(v, index)}
+                                                className={`sc-floor ${selectedVitrine === v && selectedFloor === index ? 'sc-selected' : ''}`}
+                                            >
+                                                <span className="sc-floor-label">Piso {index + 1}</span>
+                                                <div
+                                                    className="sc-floor-slots"
+                                                    style={{ gridTemplateColumns: `repeat(${Math.max(row.length, 1)}, minmax(0, 1fr))` }}
                                                 >
-                                                    {p.name}
-                                                </option>
-                                            ))}
-                                    </select>
+                                                    {row.map((id, position) => {
+                                                        const product = products.find(p => p.id === id);
+                                                        return (
+                                                            <div className="sc-preview-slot" key={position}>
+                                                                {product ? (
+                                                                    <>
+                                                                        <div className="sc-cake"><div /><div /><div /></div>
+                                                                        <span title={product.name}>{product.name}</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <div className="sc-empty">+</div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                                <span className="sc-floor-edit-hint">Tocar para editar</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="sc-base">
+                                        {v === 'normal' && <div className="sc-brand">LA TARTA</div>}
+                                    </div>
                                 </div>
                             );
                         })}
-                    </div>
+                </div>
+                <div className="sc-legend"><span /> Piso seleccionado</div>
+            </article>
 
-                </article>
-            </div>
+            {isModalOpen && (
+                <div
+                    className="sc-modal-backdrop"
+                    role="presentation"
+                    onMouseDown={event => {
+                        if (event.target === event.currentTarget) setIsModalOpen(false);
+                    }}
+                    onKeyDown={event => {
+                        if (event.key === 'Escape') setIsModalOpen(false);
+                    }}
+                >
+                    <section
+                        className="sc-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="sc-modal-title"
+                        onMouseDown={event => event.stopPropagation()}
+                    >
+                        <header className="sc-modal-header">
+                            <div>
+                                <span className="sc-modal-eyebrow">EDITOR DE DISTRIBUCIÓN</span>
+                                <h3 id="sc-modal-title">Piso {selectedFloor + 1}</h3>
+                                <p>{selectedVitrine === 'normal' ? 'Vitrina normal' : 'Vitrina refrigerada'} · {selectedFloorName}</p>
+                            </div>
+                            <button type="button" className="sc-modal-close" aria-label="Cerrar editor" onClick={() => setIsModalOpen(false)}>×</button>
+                        </header>
 
-            <p className="sc-footer-note">
-                Los cambios se reflejan en la vista previa.
-                La carta pública solo se actualiza al publicar
-                la distribución.
-            </p>
+                        <div className="sc-modal-body">
+                            <label className="sc-label">Cantidad de divisiones</label>
+                            <div className="sc-divisions">
+                                {[1, 2, 3, 4, 5, 6].map(number => (
+                                    <button
+                                        type="button"
+                                        key={number}
+                                        className={draftRow.length === number ? 'sc-active' : ''}
+                                        aria-pressed={draftRow.length === number}
+                                        onClick={() => changeDivisions(number)}
+                                    >
+                                        {number}
+                                    </button>
+                                ))}
+                            </div>
 
+                            <div className="sc-products-heading">
+                                <div>
+                                    <label className="sc-label">Distribución de postres</label>
+                                    <p>Elige qué producto ocupará cada espacio.</p>
+                                </div>
+                                <span>{draftRow.length} espacios</span>
+                            </div>
+
+                            <div className="sc-product-grid">
+                                {draftRow.map((id, position) => {
+                                    const product = products.find(p => p.id === id);
+                                    return (
+                                        <div className="sc-product-card" key={position}>
+                                            <span>Posición {position + 1}</span>
+                                            <div className="sc-product-preview">
+                                                {product ? (
+                                                    <>
+                                                        {product.image_url ? (
+                                                            <img src={product.image_url} alt={product.name} />
+                                                        ) : (
+                                                            <div className="sc-cake sc-cake-large"><div /><div /><div /></div>
+                                                        )}
+                                                        <strong>{product.name}</strong>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <strong className="sc-empty-plus">+</strong>
+                                                        <small>Espacio vacío</small>
+                                                    </>
+                                                )}
+                                            </div>
+                                            <select
+                                                aria-label={`Producto para la posición ${position + 1}`}
+                                                value={id || ''}
+                                                onChange={event => changeProduct(position, event.target.value)}
+                                            >
+                                                <option value="">Vacío</option>
+                                                {products
+                                                    .filter(item => availableProducts.some(available => available.id === item.id) || item.id === id)
+                                                    .map(item => (
+                                                        <option key={item.id} value={item.id}>{item.name}</option>
+                                                    ))}
+                                            </select>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <footer className="sc-modal-footer">
+                            <button type="button" className="sc-cancel" onClick={() => setIsModalOpen(false)}>Cancelar</button>
+                            <button type="button" className="sc-save" onClick={saveFloor}>Guardar piso</button>
+                        </footer>
+                    </section>
+                </div>
+            )}
+
+            <p className="sc-footer-note">Los cambios se reflejan en la vista previa. La carta pública solo se actualiza al publicar la distribución.</p>
         </div>
     );
 }
