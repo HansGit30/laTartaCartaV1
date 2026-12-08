@@ -1,0 +1,1 @@
+Coloca aquí el logo original como logo-ticket.png. Si no existe, el ticket imprime el nombre LA TARTA.

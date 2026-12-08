@@ -114,3 +114,32 @@
         font-size: 24px;
     }
 }
+
+/* Botón cerrar de los modales */
+button[aria-label="Cerrar"],
+button[title="Cerrar"],
+.modal-close,
+.close-button {
+    display: grid !important;
+    place-items: center !important;
+
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+
+    padding: 0 !important;
+    line-height: 1 !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+}
+
+/* Icono X */
+button[aria-label="Cerrar"] svg,
+button[title="Cerrar"] svg,
+.modal-close svg,
+.close-button svg {
+    display: block;
+    margin: 0;
+    flex-shrink: 0;
+}

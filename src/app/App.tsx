@@ -19,6 +19,7 @@ export default function App() {
 
     const state = useAdmin();
     const [tab, T] = useState<Tab>('Dashboard');
+    const [selected, setSelected] = useState<string | null>(null);
 
     if (!configured) {
         return (
@@ -35,7 +36,7 @@ export default function App() {
     return (
         <AdminLayout
             tab={tab}
-            onTab={T}
+            onTab={next => { setSelected(null); T(next); }}
             busy={state.busy}
             msg={state.msg}
             onRefresh={() => state.run(state.load)}
@@ -44,7 +45,7 @@ export default function App() {
             {/* Notificaciones de pedidos */}
             <OrderAlerts
                 orders={state.orders}
-                onView={() => T('Pedidos')}
+                onView={id => { setSelected(id); T('Pedidos'); }}
             />
 
             {/* Panel de control */}
@@ -79,7 +80,7 @@ export default function App() {
             {tab === 'Pedidos' && (
                 <Orders
                     state={state}
-                    tab="Pedidos"
+                    tab="Pedidos" selectedOrderId={selected} onCloseOrder={() => setSelected(null)}
                 />
             )}
 

@@ -1,11 +1,12 @@
 
 import { money } from '../../lib/money';
 import type { AdminState } from '../admin/useAdmin';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ProductDraft } from '../../types/domain';
 import { blank, saveProduct } from './product.service';
 import './products.css';
+import './product-image.css';
 
 type ProductType = 'Postres' | 'Bebidas' | 'Helados';
 
@@ -64,6 +65,19 @@ export default function Products({
     const [file, F] =
         useState<File | null>(null);
 
+    const [fileError, setFileError] = useState('');
+
+    const previewUrl = useMemo(
+        () => file ? URL.createObjectURL(file) : null,
+        [file]
+    );
+
+    useEffect(() => {
+        return () => {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+        };
+    }, [previewUrl]);
+
     const [editType, setEditType] =
         useState<ProductType>('Postres');
 
@@ -87,12 +101,14 @@ export default function Products({
         });
 
         F(null);
+        setFileError('');
     }
 
     function closeEditor() {
         if (busy) return;
         E(null);
         F(null);
+        setFileError('');
     }
 
     async function save(e: FormEvent) {
@@ -107,6 +123,7 @@ export default function Products({
 
             E(null);
             F(null);
+            setFileError('');
 
             await load();
 
@@ -462,18 +479,55 @@ export default function Products({
                                     <input
                                         type="file"
                                         accept="image/jpeg,image/png,image/webp"
-                                        onChange={e =>
-                                            F(e.target.files?.[0] ?? null)
-                                        }
+                                        onChange={e => {
+                                            const selected = e.target.files?.[0] ?? null;
+                                            setFileError('');
+
+                                            if (!selected) {
+                                                F(null);
+                                                return;
+                                            }
+
+                                            const allowed = [
+                                                'image/jpeg',
+                                                'image/png',
+                                                'image/webp'
+                                            ];
+
+                                            if (!allowed.includes(selected.type)) {
+                                                F(null);
+                                                setFileError('Formato no permitido. Usa JPG, PNG o WEBP.');
+                                                e.target.value = '';
+                                                return;
+                                            }
+
+                                            if (selected.size > 5 * 1024 * 1024) {
+                                                F(null);
+                                                setFileError('La imagen supera el límite de 5 MB.');
+                                                e.target.value = '';
+                                                return;
+                                            }
+
+                                            F(selected);
+                                        }}
                                     />
 
+                                    <small className="product-image-hint">
+                                        JPG, PNG o WEBP · Máximo 5 MB. La imagen se optimizará al guardar.
+                                    </small>
                                 </label>
 
-                                {edit.image_url && (
+                                {fileError && (
+                                    <p className="product-image-error" role="alert">
+                                        {fileError}
+                                    </p>
+                                )}
+
+                                {(previewUrl || edit.image_url) && (
                                     <img
                                         className="product-form-preview"
-                                        src={edit.image_url}
-                                        alt="Fotografía actual"
+                                        src={previewUrl || edit.image_url || ''}
+                                        alt={file ? 'Vista previa de la nueva fotografía' : 'Fotografía actual'}
                                     />
                                 )}
 
@@ -575,7 +629,7 @@ export default function Products({
                                 <button
                                     type="submit"
                                     className="product-save"
-                                    disabled={busy}
+                                    disabled={busy || !!fileError}
                                 >
                                     {busy
                                         ? 'Guardando...'

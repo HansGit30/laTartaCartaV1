@@ -19,11 +19,21 @@ export type ProductDraft = Omit<Product, 'id' | 'price' | 'stock' | 'image_url'>
     image_url?: string | null;
 };
 export type Layout = Record<string, (string | null)[][]>;
+
 export interface Order {
     id: string;
     created_at: string;
     status: 'pending' | 'paid' | 'cancelled';
     total: number;
+
+    customer_name?: string | null;
+    payment_method?: string | null;
+    delivery_type?: string | null;
+
+    deleted_at?: string | null;
+    deleted_by?: string | null;
+    deletion_reason?: string | null;
+
     items: {
         id: string;
         name: string;
@@ -31,6 +41,7 @@ export interface Order {
         price: number;
     }[];
 }
+
 export interface Movement {
     id: number;
     product_id: string;

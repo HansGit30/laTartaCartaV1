@@ -1041,18 +1041,17 @@ for(let i=0;i<10;i++){const x=i*w/10, bw=w/10;const l=54+rnd()*12;c.fillStyle=`h
         chocolate: ['Chocolate', 'Cremoso, con intenso sabor a chocolate.']
       };
       const item = options[flavor];
-      document.getElementById('icecream-price').textContent = iceProduct(flavor)?'S/ '+Number(iceProduct(flavor).price).toFixed(2):'No disponible';
+      const product = iceProduct(flavor);
+      document.getElementById('icecream-price').textContent =
+        product ? 'S/ ' + Number(product.price).toFixed(2) : 'No disponible';
       if (!item) return;
       document.getElementById('icecream-selected-name').textContent = item[0];
       document.getElementById('icecream-selected-desc').textContent = item[1];
+
+      // El estado visual se controla con aria-pressed para mantener
+      // una única fuente de estilos y evitar conflictos con Tailwind.
       document.querySelectorAll('[data-icecream-flavor]').forEach(btn => {
-        const active = btn.dataset.icecreamFlavor === flavor;
-        btn.classList.toggle('border-amber-800', active);
-        btn.classList.toggle('bg-amber-50', active);
-        btn.classList.toggle('shadow-lg', active);
-        btn.classList.toggle('border-stone-200', !active);
-        btn.classList.toggle('bg-white', !active);
-        btn.setAttribute('aria-pressed', String(active));
+        btn.setAttribute('aria-pressed', String(btn.dataset.icecreamFlavor === flavor));
       });
     }
 
