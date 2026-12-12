@@ -55,4 +55,4 @@ export interface Movement {
     order_id: string | null;
     created_at: string;
 }
-export type Tab = 'Dashboard' | 'Bebidas' | 'Helados' | 'Productos' | 'Carta del día' | 'Vitrinas' | 'Inventario' | 'Pedidos' | 'Ventas';
+export type Tab = 'Dashboard' | 'Bebidas' | 'Helados' | 'Productos' | 'Carta del día' | 'Ofertas' |'Vitrinas' | 'Inventario' | 'Pedidos' | 'Ventas';

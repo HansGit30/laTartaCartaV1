@@ -10,6 +10,7 @@ const groups: [string, Tab[]][] = [
     ['CATÁLOGO', [
         'Productos',
         'Carta del día',
+        'Ofertas',
         'Vitrinas'
     ]],
     ['OPERACIONES', [
@@ -28,7 +29,8 @@ const paths: Record<Tab, string> = {
     Vitrinas: 'M3 3h18v18H3z M3 9h18 M3 15h18',
     Inventario: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9',
     Pedidos: 'M3 4h3l3 12h10l2-9H7 M9 20h1 M18 20h1',
-    Ventas: 'M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5'
+    Ventas: 'M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5',
+    Ofertas: 'M3 3h8l10 10-8 8L3 11z M7 7h.01',
 };
 
 export function NavIcon({ tab }: { tab: Tab }) {

@@ -14,6 +14,7 @@ import DailyMenu from '../features/daily-menu/DailyMenu';
 import Showcases from '../features/showcases/Showcases';
 import Inventory from '../features/inventory/Inventory';
 import OrderAlerts from '../features/orders/OrderAlerts';
+import Offers from '../features/offers/Offers';
 
 export default function App() {
 
@@ -64,6 +65,11 @@ export default function App() {
             {/* Carta del día */}
             {tab === 'Carta del día' && (
                 <DailyMenu state={state} />
+            )}
+
+            {/* Ofertas */}
+            {tab === 'Ofertas' && (
+                <Offers />
             )}
 
             {/* Vitrinas */}
