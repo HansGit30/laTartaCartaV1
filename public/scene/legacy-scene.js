@@ -246,9 +246,6 @@
     }
     const hitboxes = [];
     const clock = new THREE.Clock();
-    const mobileGraphics = matchMedia("(pointer: coarse)").matches;
-    let lastFrameTime = 0;
-    let firstRender = true;
 
     function isPortraitScreen() {
       return window.innerHeight > window.innerWidth;
@@ -402,11 +399,11 @@
       camera.position.copy(state.cameraTargetPos);
       const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      renderer = new THREE.WebGLRenderer({ antialias: !mobileGraphics, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileGraphics ? 1.25 : 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = mobileGraphics ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
       container.appendChild(renderer.domElement);
 
@@ -448,8 +445,8 @@
       const dirLight = new THREE.DirectionalLight(0xfff2dc, 0.72);
       dirLight.position.set(3, 5, 4);
       dirLight.castShadow = true;
-      dirLight.shadow.mapSize.width = mobileGraphics ? 512 : 1024;
-      dirLight.shadow.mapSize.height = mobileGraphics ? 512 : 1024;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
       scene.add(dirLight);
 
       const fridgeLight = new THREE.PointLight(0xfffbeb, 0.48, 1.8);
@@ -1882,12 +1879,6 @@ for(let i=0;i<10;i++){const x=i*w/10, bw=w/10;const l=54+rnd()*12;c.fillStyle=`h
 
     function animate() {
       requestAnimationFrame(animate);
-      const now = performance.now();
-      const frameRatio = lastFrameTime ? Math.min(3, Math.max(0.1, (now-lastFrameTime)/16.667)) : 1;
-      lastFrameTime = now;
-      if (document.hidden || document.getElementById("lt-intro")) return;
-      if (mobileGraphics && !firstRender && document.getElementById("christmas-welcome")?.open) return;
-      const ease = factor => 1-Math.pow(1-factor,frameRatio);
       const elapsed = clock.getElapsedTime();
       updateZoomFurniture();
 
@@ -1928,8 +1919,8 @@ for(let i=0;i<10;i++){const x=i*w/10, bw=w/10;const l=54+rnd()*12;c.fillStyle=`h
           }
         }
       } else if (state.isTransitioning) {
-        camera.position.lerp(state.cameraTargetPos, ease(0.08));
-        controls.target.lerp(state.controlsTargetPos, ease(0.08));
+        camera.position.lerp(state.cameraTargetPos, 0.08);
+        controls.target.lerp(state.controlsTargetPos, 0.08);
         if (
           camera.position.distanceTo(state.cameraTargetPos) < 0.015 &&
           controls.target.distanceTo(state.controlsTargetPos) < 0.015
@@ -1957,8 +1948,8 @@ for(let i=0;i<10;i++){const x=i*w/10, bw=w/10;const l=54+rnd()*12;c.fillStyle=`h
           const hovered = state.hoveredGroup === hb.userData.parentGroup &&
             state.hoveredBeverageId === hb.userData.product.id;
           const target = selected ? 1.07 : hovered ? 1.04 : 1;
-          hb.scale.x += (target - hb.scale.x) * ease(0.14);
-          hb.scale.y += (target - hb.scale.y) * ease(0.14);
+          hb.scale.x += (target - hb.scale.x) * 0.14;
+          hb.scale.y += (target - hb.scale.y) * 0.14;
           return;
         }
         const group = hb.userData.parentGroup;
@@ -1973,14 +1964,14 @@ for(let i=0;i<10;i++){const x=i*w/10, bw=w/10;const l=54+rnd()*12;c.fillStyle=`h
           ? group.userData.baseY + 0.015
           : group.userData.baseY;
 
-        group.scale.setScalar(group.scale.x + (targetScale-group.scale.x)*ease(0.15));
-        group.position.y += (targetY - group.position.y) * ease(0.15);
+        group.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.15);
+        group.position.y += (targetY - group.position.y) * 0.15;
         const dessertLift = group.userData.dessertLift;
         if (dessertLift) {
           const focused = !focusedSign && (product.showcase === 'Vitrina Normal' ? state.currentPreset === 'dry' : document.body.classList.contains('fridge-focus'));
           const preview = performance.now() < introDessertPreviewUntil && state.currentPreset === 'overview' && !state.selectedProduct && !focusedSign;
           const lift = (focused || preview) ? 0.105 / Math.max(group.scale.y, 0.01) : 0;
-          dessertLift.position.y += (lift - dessertLift.position.y) * ease(0.10);
+          dessertLift.position.y += (lift - dessertLift.position.y) * 0.10;
           // Mantener la zona táctil sobre el postre elevado y su etiqueta.
           hb.position.y = 0.06 + dessertLift.position.y * 0.5;
           hb.scale.y = 1 + dessertLift.position.y / 0.18;
@@ -2002,7 +1993,7 @@ for(let i=0;i<10;i++){const x=i*w/10, bw=w/10;const l=54+rnd()*12;c.fillStyle=`h
       offerButton.hidden=!!(activeSign||focusedSign||state.selectedProduct||document.getElementById('christmas-welcome')?.open||state.currentPreset!=='overview'||offerPoint.z>1||offerPoint.z< -1||offerX<0||offerX>innerWidth||offerY<0||offerY>innerHeight);
       if(!offerButton.hidden){offerButton.style.left=Math.max(60,Math.min(innerWidth-60,offerX))+'px';offerButton.style.top=Math.max(65,Math.min(innerHeight-90,offerY))+'px';}
       renderer.render(scene, camera);
-      firstRender = false;
+      if (!window.__ltSceneReady && !renderer.getContext().isContextLost()) { window.__ltSceneReady = true; document.dispatchEvent(new Event('lt-scene-ready')); }
     }
 
     function showToast(msg) {
