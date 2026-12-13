@@ -2217,7 +2217,10 @@ for(let i=0;i<10;i++){const x=i*w/10, bw=w/10;const l=54+rnd()*12;c.fillStyle=`h
     function canAdd(id,qty){const p=available.find(p=>p.id===id);const current=state.cart.find(p=>p.id===id)?.qty||0;if(!p||current+qty>p.stock){showToast('Stock insuficiente');return false;}return true;}
 
     const normalize = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-    const iceProduct = flavor => available.find(p=>normalize(p.category).startsWith('helad')&&normalize(p.name).includes(flavor));
+   const iceProduct = flavor => available.find(p =>
+    normalize(p.category).startsWith('helad') &&
+    normalize(p.name).includes(normalize(flavor))
+);
     async function loadCatalog(){
       const db=window.tartaDB;if(!db)throw Error('Configura Supabase');
       const [a,b]=await Promise.all([db.from('products').select('*').eq('active',true).eq('daily',true),db.from('layouts').select('shelves').eq('id','current').single()]);
