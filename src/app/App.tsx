@@ -23,7 +23,9 @@ export default function App() {
     const state = useAdmin();
     const location = useLocation();
     const navigate = useNavigate();
-    const tab = tabFromPath(location.pathname);
+    const routeTab = tabFromPath(location.pathname);
+    const tab = routeTab ?? 'Dashboard';
+    const pending = !state.authReady;
     const T = (next: Tab) => navigate(tabPaths[next]);
     const [selected, setSelected] = useState<string | null>(null);
 
@@ -35,30 +37,47 @@ export default function App() {
         );
     }
 
-    if (!state.authReady) {
-        return <main className="login" role="status">Verificando sesión…</main>;
-    }
-    if (!state.session || !state.admin) {
+    if (pending && location.pathname === '/login') return null;
+    if (!pending && (!state.session || !state.admin)) {
         if (location.pathname !== '/login') {
             return <Navigate to="/login" replace state={{ from: location.pathname }} />;
         }
         return <Login state={state} />;
     }
-    if (!tab) {
+    if (!pending && !routeTab) {
         const from = location.state?.from;
         const target = typeof from === 'string' && tabFromPath(from) ? from : '/dashboard';
         return <Navigate to={target} replace />;
     }
 
     return (
+        <div ref={el => { if (el) el.toggleAttribute('inert', pending); }} aria-busy={pending}>
         <AdminLayout
             tab={tab}
             onTab={next => { setSelected(null); T(next); }}
-            busy={state.busy}
-            msg={state.msg}
+            busy={pending || state.busy}
+            msg={pending ? '' : state.msg}
             onRefresh={() => state.run(state.load)}
         >
 
+            {pending ? (
+                tab === 'Dashboard' ? (
+                    <div className="dash-mobile-first">
+                        <div className="dash-daily">
+                            <div className="dash-kicker">VENTA DIARIA</div>
+                            <div className="dash-amount-row"><strong className="dash-amount">—</strong></div>
+                            <small>Ventas confirmadas de hoy</small>
+                        </div>
+                        <h3 className="dash-summary-title">Resumen de actividad</h3>
+                        <div className="dash-stat-grid">
+                            {['Productos en stock', 'Carta del día', 'Pedidos pendientes', 'Mermas de hoy'].map(name => (
+                                <article className="dash-stat" key={name}><strong>—</strong><h4>{name}</h4></article>
+                            ))}
+                        </div>
+                        <section className="inventory-alerts"><h3>Alertas de inventario</h3></section>
+                    </div>
+                ) : null
+            ) : (<>
             {/* Notificaciones de pedidos */}
             <OrderAlerts
                 orders={state.orders}
@@ -111,6 +130,8 @@ export default function App() {
                 <Sales state={state} />
             )}
 
+            </>)}
         </AdminLayout>
+        </div>
     );
 }

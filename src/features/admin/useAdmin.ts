@@ -126,9 +126,8 @@ export function useAdmin() {
                 if (!active) return;
 
                 if (yes) {
+                    A(true);
                     await load();
-
-                    if (active) A(true);
                 } else {
                     Q('Cuenta sin permiso administrativo');
                 }
