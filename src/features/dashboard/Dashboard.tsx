@@ -279,17 +279,17 @@ export default function Dashboard({
 
             {/* PEDIDOS RECIENTES */}
 
-            <article>
+            <article className="dash-recent-orders">
 
                 <h3>Pedidos recientes</h3>
 
-                <div style={{ overflowX: 'auto' }}>
+                <div className="dash-recent-scroll">
 
                     <table className="dash-table">
 
                         <thead>
                             <tr>
-                                <th>Pedido</th>
+                                <th>Cliente</th>
                                 <th>Fecha</th>
                                 <th>Total</th>
                                 <th>Estado</th>
@@ -302,7 +302,7 @@ export default function Dashboard({
 
                                 <tr key={o.id}>
 
-                                    <td>{o.id.slice(0, 8)}</td>
+                                    <td className="dash-order-id">{o.customer_name || "No registrado"}<br/><small>#{o.id.slice(0, 8)}</small></td>
 
                                     <td>
                                         {new Date(o.created_at)
@@ -311,14 +311,14 @@ export default function Dashboard({
                                             })}
                                     </td>
 
-                                    <td>{money(o.total)}</td>
+                                    <td className="dash-order-total">{money(o.total)}</td>
 
                                     <td>
-                                        {{
+                                        <span className={`dash-order-status ${o.status}`}>{{
                                             pending: 'Pendiente',
                                             paid: 'Confirmado',
                                             cancelled: 'Cancelado'
-                                        }[o.status]}
+                                        }[o.status]}</span>
                                     </td>
 
                                 </tr>

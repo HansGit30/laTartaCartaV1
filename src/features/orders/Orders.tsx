@@ -92,7 +92,7 @@ export default function Orders({
 
                                 <strong>
                                     {o.customer_name ||
-                                        `Pedido #${o.id.slice(0, 8)}`}
+                                        'Cliente no registrado'}
                                 </strong>
 
                                 <div className="om-card-actions">
@@ -194,9 +194,10 @@ export default function Orders({
                                     .toLocaleString('es-PE')}
                             </small>
 
+                            <p>Pedido #{o.id.slice(0, 8)} · Pago: {o.payment_method || 'No registrado'}</p>
                             {o.items.map((x, i) => (
                                 <p key={i}>
-                                    {x.qty} × {x.name}
+                                    {x.qty} × {x.name} · {money(x.price)} c/u · {money(x.qty * x.price)}
                                 </p>
                             ))}
 
