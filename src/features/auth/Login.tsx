@@ -60,7 +60,7 @@ export default function Login({
 
             <p>{msg}</p>
 
-            <a href="/carta.html">Ver carta</a>
+            <a href="/carta">Ver carta</a>
         </main>
     );
 }

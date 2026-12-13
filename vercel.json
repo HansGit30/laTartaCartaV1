@@ -1,4 +1,3 @@
-
 {
   "framework": "vite",
   "buildCommand": "npm run build",
@@ -11,6 +10,42 @@
     {
       "source": "/carta",
       "destination": "/carta.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/productos",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/carta-del-dia",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ofertas",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/vitrinas",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/inventario",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pedidos",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ventas",
+      "destination": "/index.html"
     }
   ]
 }

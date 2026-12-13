@@ -465,7 +465,29 @@
 
       window.addEventListener('resize', onResize);
       renderer.domElement.addEventListener('pointermove', onPointerMove);
-      renderer.domElement.addEventListener('click', onCanvasClick);
+      // Detectar toques reales sin confundirlos con arrastre o zoom.
+      const canvas = renderer.domElement;
+      const activePointers = new Set();
+      let tap = null;
+      canvas.addEventListener('pointerdown', e => {
+        activePointers.add(e.pointerId);
+        if (activePointers.size !== 1 || e.button !== 0) { tap = null; return; }
+        tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }, true);
+      canvas.addEventListener('pointermove', e => {
+        if (tap && tap.id === e.pointerId && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12) tap=null;
+      }, true);
+      canvas.addEventListener('pointerup', e => {
+        const valid = tap && tap.id === e.pointerId && activePointers.size === 1 && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=12;
+        activePointers.delete(e.pointerId);
+        tap=null;
+        if (valid) onCanvasClick(e);
+      }, true);
+      const cancelTap = e => { activePointers.delete(e.pointerId); tap=null; };
+      canvas.addEventListener('pointercancel', cancelTap, true);
+      canvas.addEventListener('lostpointercapture', cancelTap);
+      window.addEventListener('pointerup', e => { if(activePointers.has(e.pointerId)) cancelTap(e); });
+      window.addEventListener('blur', () => { activePointers.clear(); tap=null; });
       window.addEventListener('keydown', (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
         if (document.querySelector('dialog[open], #drinks-modal.active, #icecream-modal.flex')) return;
@@ -1584,6 +1606,8 @@ for(let i=0;i<10;i++){const x=i*w/10, bw=w/10;const l=54+rnd()*12;c.fillStyle=`h
     function onCanvasClick(event) {
       if (intro) return;
       if(focusedSign)return;
+      scene.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
       updatePointer(event);
       raycaster.setFromCamera(pointer, camera);
 

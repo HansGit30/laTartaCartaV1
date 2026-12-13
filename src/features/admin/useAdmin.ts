@@ -17,6 +17,9 @@ export function useAdmin() {
 
     const [session, S] = useState<Session | null>(null);
     const [admin, A] = useState(false);
+    const [sessionReady, setSessionReady] = useState(false);
+    const [verifiedUser, setVerifiedUser] = useState<string | null | undefined>(undefined);
+    const authReady = sessionReady && verifiedUser === (session?.user.id ?? null);
     const [products, P] = useState<Product[]>([]);
     const [layout, L] = useState<Layout | null>(null);
     const [orders, O] = useState<Order[]>([]);
@@ -97,22 +100,19 @@ export function useAdmin() {
     useEffect(() => {
         if (!configured) return;
 
-        db.auth.getSession().then(r => {
-            S(r.data.session);
+        const { data } = db.auth.onAuthStateChange((_, s) => {
+            S(s);
+            setSessionReady(true);
         });
-
-        const { data } = db.auth.onAuthStateChange(
-            (_, s) => S(s)
-        );
-
-        return () => {
-            data.subscription.unsubscribe();
-        };
+        return () => data.subscription.unsubscribe();
     }, []);
 
     // Verificar permisos administrativos
     useEffect(() => {
+        if (!sessionReady) return;
         let active = true;
+        const userId = session?.user.id ?? null;
+        setVerifiedUser(undefined);
 
         A(false);
         requestId.current++;
@@ -132,8 +132,9 @@ export function useAdmin() {
                 } else {
                     Q('Cuenta sin permiso administrativo');
                 }
-            });
+            }).finally(() => { if (active) setVerifiedUser(userId); });
         } else {
+            setVerifiedUser(null);
             P([]);
             L(null);
             O([]);
@@ -146,7 +147,7 @@ export function useAdmin() {
             active = false;
             requestId.current++;
         };
-    }, [session?.user?.id]);
+    }, [sessionReady, session?.user?.id]);
 
     // Activar Realtime únicamente para administradores
     useRealtime(
@@ -156,6 +157,7 @@ export function useAdmin() {
 
     return {
         session,
+        authReady,
         admin,
         products,
         layout,
