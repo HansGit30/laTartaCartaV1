@@ -166,7 +166,7 @@ h1, h2, h3, .font-serif-display, .drinks-title, .drink-detail h3, #dessert-detai
 #lt-intro{position:fixed;inset:0;z-index:2147483647;background:#f8f3e9;display:grid;place-items:center;overflow:hidden;color:#393631;transition:opacity .25s ease}
 #lt-intro video{width:min(90vw,70vh,440px);height:auto;display:block}#lt-intro.lt-exit{opacity:0;pointer-events:none}#lt-intro-status{position:absolute;bottom:12%;text-align:center;font:14px sans-serif;padding:16px}#lt-intro-status button{display:block;margin:12px auto;padding:10px 18px;border:1px solid #79543b;border-radius:10px;background:#fff;color:#79543b}
 </style></head>
-<body class="text-stone-800 antialiased"><div id="lt-intro" role="status" aria-label="Bienvenido a La Tarta"><video id="lt-intro-video" autoplay muted playsinline preload="auto" poster="/media/intro-la-tarta.png" src="/media/intro-la-tarta.mp4"></video><div id="lt-intro-status" hidden></div></div><script>(()=>{
+<body class="text-stone-800 antialiased"><div id="lt-intro" role="status" aria-label="Bienvenido a La Tarta"><video id="lt-intro-video" autoplay muted playsinline preload="auto" src="/media/intro-la-tarta.mp4"></video><div id="lt-intro-status" hidden></div></div><script>(()=>{
 const intro=document.getElementById('lt-intro'),video=document.getElementById('lt-intro-video'),status=document.getElementById('lt-intro-status');let videoDone=false,sceneReady=false,finished=false;
 function finish(){if(finished||!videoDone||!sceneReady)return;finished=true;intro.classList.add('lt-exit');setTimeout(()=>{intro.remove();document.dispatchEvent(new Event('lt-intro-finished'));},250);}
 function done(){if(videoDone)return;videoDone=true;video.pause();if(!sceneReady){status.hidden=false;status.textContent='Preparando la carta…';}finish();}
